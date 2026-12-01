@@ -1,3 +1,4 @@
+import { deepseek } from "@ai-sdk/deepseek";
 import { generateObject } from "ai";
 
 import type { ClassifiedError } from "@/lib/api-types";
@@ -86,7 +87,7 @@ async function withDeadline<T>(work: (signal: AbortSignal) => Promise<T>, ms: nu
 
 function systemPrompt(): string {
   return [
-    "You extract structured data from messy text.",
+    "You extract structured data from messy text and reply with a single JSON object.",
     "Copy only facts that are present.",
     "Use null for unknown scalars and empty arrays for lists that are not stated.",
     "Do not invent URLs, dates, amounts, organizations, or requirements.",
@@ -103,7 +104,7 @@ async function callModel(input: {
   signal: AbortSignal;
 }): Promise<unknown> {
   const shared = {
-    model: input.model,
+    model: deepseek(input.model),
     system: systemPrompt(),
     prompt: `${MODE_HINT[input.mode]}\n\nTEXT:\n${input.text}`,
     abortSignal: input.signal,

@@ -4,12 +4,12 @@
 ## What the AI wrote / what I fixed
 
 - The Next.js scaffold gitignores `.env*`, which also hid `.env.example` — I added `!.env.example` so the sample env file is actually committed.
-- A missing local key threw `GatewayAuthenticationError`, and the first version filed that as a generic model failure — I map that error to `UPSTREAM_AUTH` so the page says to set `AI_GATEWAY_API_KEY`.
+- A missing or rejected provider key used to show a generic model failure — I map that to `UPSTREAM_AUTH` so the page says the model provider rejected the key or has no credit.
 - AI SDK 7's `generateObject` has no timeout option, and a call that never settles does not reject — I race it against an `AbortSignal` so a stall returns HTTP 504 JSON instead of hanging until the platform kills the function.
 
 ## What it does
 
-Paste a job or internship post, an event announcement, or a receipt. Pick Auto, Job, Event, or Receipt. The server calls a model through the Vercel AI Gateway with `generateObject` and a Zod schema, then returns the object. The page shows a readable card and pretty-printed JSON with a copy button. Three examples fill the box in one click.
+Paste a job or internship post, an event announcement, or a receipt. Pick Auto, Job, Event, or Receipt. The server calls DeepSeek (`deepseek-chat` by default) with `generateObject` and a Zod schema, then returns the object. The page shows a readable card and pretty-printed JSON with a copy button. Three examples fill the box in one click.
 
 Nothing is stored. If the model is quiet for too long, the API stops and the page shows a short message with Retry.
 
@@ -26,7 +26,7 @@ curl -s -X POST http://localhost:3000/api/extract \
 Success:
 
 ```json
-{ "ok": true, "data": { "title": "...", "confidence": 0.8 }, "model": "openai/gpt-4o-mini", "ms": 1200 }
+{ "ok": true, "data": { "title": "...", "confidence": 0.8 }, "model": "deepseek-chat", "ms": 1200 }
 ```
 
 `mode` is `auto`, `job`, `event`, or `receipt`. `text` is required, must be non-empty, and defaults to a 12,000 character cap (`MAX_TEXT_CHARS`).
@@ -41,7 +41,7 @@ Job objects include `title`, `organization`, `location`, `remote`, `stipend` (`m
 | `RATE_LIMITED` | 429 | yes | Too many requests from one IP (in-memory, per instance) |
 | `LLM_TIMEOUT` | 504 | yes | The model did not finish before `LLM_TIMEOUT_MS` |
 | `UPSTREAM_RATE_LIMIT` | 429 | yes | The model provider returned 429 |
-| `UPSTREAM_AUTH` | 502 | no | Gateway credentials are missing or rejected |
+| `UPSTREAM_AUTH` | 502 | no | The DeepSeek key is missing, rejected, or the account has no credit |
 | `INVALID_OUTPUT` | 502 | yes | The reply did not match the schema |
 | `UPSTREAM_ERROR` | 502 | usually | Any other provider or model failure |
 
@@ -73,15 +73,15 @@ curl -s -X POST 'http://localhost:3000/api/extract?simulate=timeout' \
 
 ```bash
 cp .env.example .env.local
-# Put an AI Gateway key in AI_GATEWAY_API_KEY. Create one in the Vercel dashboard.
+# Put a DeepSeek key in DEEPSEEK_API_KEY. Create one at https://platform.deepseek.com
 npm install
 npm run dev
 ```
 
 | Variable | Required locally | Default |
 | --- | --- | --- |
-| `AI_GATEWAY_API_KEY` | yes | — |
-| `AI_MODEL` | no | `openai/gpt-4o-mini` |
+| `DEEPSEEK_API_KEY` | yes | — |
+| `AI_MODEL` | no | `deepseek-chat` |
 | `LLM_TIMEOUT_MS` | no | `15000` (max `45000`) |
 | `MAX_TEXT_CHARS` | no | `12000` (max `20000`) |
 | `RATE_LIMIT_MAX` | no | `12` per window |
@@ -91,8 +91,6 @@ npm run dev
 
 ## Deploy
 
-Import the GitHub repo on Vercel. Framework preset is Next.js. No `vercel.json` and no API key: on Vercel the AI Gateway uses the project's OIDC token. Hobby is enough (`maxDuration` 60 is under the Hobby limit).
-
-Optional env vars are the same as local, except leave `AI_GATEWAY_API_KEY` unset in production. The team needs AI Gateway access (Hobby includes a free credit allowance). 
+Import the GitHub repo on Vercel. Framework preset is Next.js. Set `DEEPSEEK_API_KEY` for Production and Preview. Leave optional vars like `AI_MODEL` unset unless you want to override `deepseek-chat`. Hobby is enough (`maxDuration` 60 is under the Hobby limit).
 
 The in-memory rate limit is per server instance, not global.

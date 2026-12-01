@@ -15,7 +15,7 @@ export const failureMessages = {
     "The model took too long to answer, so this request was stopped. Try again, or paste a shorter text.",
   rateLimited: "Too many extractions from this network. Wait a minute and try again.",
   upstreamRate: "The model provider is rate-limiting requests. Wait a moment and try again.",
-  auth: "The server could not sign in to the model gateway. On Vercel this uses OIDC automatically. Locally, set AI_GATEWAY_API_KEY.",
+  auth: "The model provider rejected the API key or has no credit left. Check DEEPSEEK_API_KEY and the DeepSeek account balance.",
   invalidOutput: "The model replied, but the result didn't match the schema. Try again.",
   upstream: "The model service didn't respond successfully. Try again in a moment.",
   model: "The configured model is unavailable. Check AI_MODEL and try again.",

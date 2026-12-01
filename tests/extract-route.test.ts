@@ -51,7 +51,7 @@ function makeRequest(
 beforeEach(() => {
   vi.mocked(generateObject).mockReset();
   resetRateLimits();
-  process.env.AI_MODEL = "openai/gpt-4o-mini";
+  process.env.AI_MODEL = "deepseek-chat";
   process.env.LLM_TIMEOUT_MS = "15000";
   process.env.RATE_LIMIT_MAX = "30";
   process.env.RATE_LIMIT_WINDOW_MS = "60000";
@@ -68,18 +68,19 @@ describe("POST /api/extract", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toMatchObject({ ok: true, data: job, model: "openai/gpt-4o-mini" });
+    expect(body).toMatchObject({ ok: true, data: job, model: "deepseek-chat" });
     expect(body.ms).toEqual(expect.any(Number));
     expect(body.error).toBeUndefined();
 
     const call = vi.mocked(generateObject).mock.calls[0]?.[0];
     expect(call).toMatchObject({
-      model: "openai/gpt-4o-mini",
       schemaName: "JobPost",
       temperature: 0,
     });
+    expect(call?.model).toMatchObject({ provider: "deepseek.chat", modelId: "deepseek-chat" });
     expect(call?.abortSignal).toBeInstanceOf(AbortSignal);
     expect(call?.prompt).toContain("Design intern at Northwind");
+    expect(`${call?.system ?? ""} ${call?.prompt ?? ""}`.toLowerCase()).toContain("json");
   });
 
   it("rejects empty, whitespace, missing mode, bad mode, and oversized text", async () => {
@@ -199,7 +200,7 @@ describe("POST /api/extract", () => {
     };
     vi.mocked(generateObject).mockRejectedValue(
       new NoObjectGeneratedError({
-        response: { id: "resp_test", timestamp: new Date(), modelId: "openai/gpt-4o-mini" },
+        response: { id: "resp_test", timestamp: new Date(), modelId: "deepseek-chat" },
         usage,
         finishReason: "error",
       }),
@@ -210,29 +211,42 @@ describe("POST /api/extract", () => {
     expect(response.status).toBe(502);
   });
 
-  it("maps a missing gateway key to UPSTREAM_AUTH", async () => {
-    const error = new Error("No authentication provided");
-    error.name = "GatewayAuthenticationError";
-    vi.mocked(generateObject).mockRejectedValue(error);
+  it("maps a rejected or unpaid provider key to UPSTREAM_AUTH", async () => {
+    const missing = new Error("No API key provided");
+    missing.name = "AI_LoadAPIKeyError";
+    vi.mocked(generateObject).mockRejectedValue(missing);
 
-    const response = await POST(
+    const missingRes = await POST(
       makeRequest({ text: "Some posting", mode: "job" }, { ip: "203.0.113.71" }),
     );
-    const body = await response.json();
-
-    expect(response.status).toBe(502);
-    expect(body.error).toEqual({
-      code: "UPSTREAM_AUTH",
-      message: failureMessages.auth,
-      retryable: false,
+    expect(missingRes.status).toBe(502);
+    expect(await missingRes.json()).toEqual({
+      ok: false,
+      error: { code: "UPSTREAM_AUTH", message: failureMessages.auth, retryable: false },
     });
+
+    vi.mocked(generateObject).mockRejectedValue(
+      new APICallError({
+        message: "Insufficient Balance",
+        url: "https://api.deepseek.com/chat/completions",
+        requestBodyValues: {},
+        statusCode: 402,
+      }),
+    );
+    const unpaid = await POST(
+      makeRequest({ text: "Some posting", mode: "job" }, { ip: "203.0.113.72" }),
+    );
+    const unpaidBody = await unpaid.json();
+    expect(unpaid.status).toBe(502);
+    expect(unpaidBody.error.code).toBe("UPSTREAM_AUTH");
+    expect(unpaidBody.error.message).toContain("no credit");
   });
 
   it("maps an upstream 429 to its own code", async () => {
     vi.mocked(generateObject).mockRejectedValue(
       new APICallError({
         message: "rate limit",
-        url: "https://ai-gateway.vercel.sh",
+        url: "https://api.deepseek.com/chat/completions",
         requestBodyValues: {},
         statusCode: 429,
       }),

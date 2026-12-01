@@ -131,7 +131,7 @@ export function classifyError(error: unknown): ClassifiedError {
           retryable: true,
         };
       }
-      if (status === 401 || status === 403) return auth;
+      if (status === 401 || status === 403 || status === 402) return auth;
       return upstream;
     }
   }
