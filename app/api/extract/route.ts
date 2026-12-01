@@ -4,7 +4,6 @@ import { extractFromText, isTimeoutSimulation } from "@/lib/extract";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { declaredBodyTooLarge, parseExtractRequest } from "@/lib/validate";
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 function errorResponse(

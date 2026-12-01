@@ -78,9 +78,28 @@ export function classifyError(error: unknown): ClassifiedError {
   for (const item of items) {
     const name = errorName(item);
 
-    if (LoadAPIKeyError.isInstance(item) || name === "AI_LoadAPIKeyError") return auth;
+    if (
+      LoadAPIKeyError.isInstance(item) ||
+      name === "AI_LoadAPIKeyError" ||
+      name === "GatewayAuthenticationError"
+    ) {
+      return auth;
+    }
 
-    if (NoSuchModelError.isInstance(item) || name === "AI_NoSuchModelError") {
+    if (name === "GatewayRateLimitError") {
+      return {
+        status: 429,
+        code: "UPSTREAM_RATE_LIMIT",
+        message: failureMessages.upstreamRate,
+        retryable: true,
+      };
+    }
+
+    if (
+      NoSuchModelError.isInstance(item) ||
+      name === "AI_NoSuchModelError" ||
+      name === "GatewayModelNotFoundError"
+    ) {
       return {
         status: 502,
         code: "UPSTREAM_ERROR",

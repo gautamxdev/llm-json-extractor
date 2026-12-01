@@ -210,6 +210,24 @@ describe("POST /api/extract", () => {
     expect(response.status).toBe(502);
   });
 
+  it("maps a missing gateway key to UPSTREAM_AUTH", async () => {
+    const error = new Error("No authentication provided");
+    error.name = "GatewayAuthenticationError";
+    vi.mocked(generateObject).mockRejectedValue(error);
+
+    const response = await POST(
+      makeRequest({ text: "Some posting", mode: "job" }, { ip: "203.0.113.71" }),
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(502);
+    expect(body.error).toEqual({
+      code: "UPSTREAM_AUTH",
+      message: failureMessages.auth,
+      retryable: false,
+    });
+  });
+
   it("maps an upstream 429 to its own code", async () => {
     vi.mocked(generateObject).mockRejectedValue(
       new APICallError({
