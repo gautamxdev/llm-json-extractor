@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f3eee6;
+  --ink: #1e1a15;
+  --muted: #6e655c;
+  --line: #e3d8c8;
+  --surface: #fffdf8;
+  --accent: #9a3d12;
+  --accent-ink: #fff8f3;
+  --danger: #9f1239;
+  --danger-bg: #fff1f2;
+  --json: #1e1a15;
+  --json-ink: #f6f1e7;
+  --chip: #efe6d8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #12110f;
+    --ink: #f4efe6;
+    --muted: #b7aea3;
+    --line: #3a332b;
+    --surface: #1c1916;
+    --accent: #e7a27a;
+    --accent-ink: #2a160c;
+    --danger: #fecdd3;
+    --danger-bg: #3a1c24;
+    --json: #0c0b0a;
+    --json-ink: #f6f1e7;
+    --chip: #2a241e;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-json: var(--json);
+  --color-json-ink: var(--json-ink);
+  --color-chip: var(--chip);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes extract-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.extract-bar {
+  animation: extract-slide 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .extract-bar {
+    animation: none;
+    width: 100%;
+  }
+}
