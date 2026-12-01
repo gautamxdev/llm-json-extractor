@@ -1,5 +1,5 @@
 **Repo:** https://github.com/gautamxdev/llm-json-extractor
-**Live:** LIVE_URL_PLACEHOLDER
+**Live:** https://llm-json-extractor.vercel.app
 
 ## What the AI wrote / what I fixed
 
@@ -93,6 +93,6 @@ npm run dev
 
 Import the GitHub repo on Vercel. Framework preset is Next.js. No `vercel.json` and no API key: on Vercel the AI Gateway uses the project's OIDC token. Hobby is enough (`maxDuration` 60 is under the Hobby limit).
 
-Optional env vars are the same as local, except leave `AI_GATEWAY_API_KEY` unset in production. The team needs AI Gateway access (Hobby includes a free credit allowance). After the deployment is live, replace `LIVE_URL_PLACEHOLDER` above with that URL.
+Optional env vars are the same as local, except leave `AI_GATEWAY_API_KEY` unset in production. The team needs AI Gateway access (Hobby includes a free credit allowance). 
 
 The in-memory rate limit is per server instance, not global.

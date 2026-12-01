@@ -164,6 +164,11 @@ export async function extractFromText(input: {
         scope: "extract",
         code: classified.code,
         name: error instanceof Error ? error.name : "unknown",
+        status:
+          error && typeof error === "object" && "statusCode" in error
+            ? error.statusCode
+            : undefined,
+        detail: error instanceof Error ? error.message.slice(0, 300) : undefined,
       }),
     );
     return { ok: false, error: classified };
